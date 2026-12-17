@@ -868,8 +868,8 @@ exports.getIntegrationsObject = (capabilities, sessionId, hostname, platform_ver
     capabilities: capabilities,
     session_id: (ltsActive && ltsSessionId) ? ltsSessionId : sessionId,
     browser: capabilities.browserName,
-    browser_version: capabilities.browserVersion,
-    platform: capabilities.platformName,
+    browser_version: capabilities.browserVersion || capabilities.version,
+    platform: capabilities.platformName || capabilities.platform,
     platform_version: capabilities.platformVersion || platform_version,
     product: ltsActive ? 'loadTesting' : this.getObservabilityLinkedProductName(capabilities, hostname)
   };
