@@ -1,4 +1,5 @@
 const assert = require('assert');
+const path = require('path');
 const mockery = require('mockery');
 const sinon = require('sinon');
 
@@ -8,6 +9,7 @@ const sinon = require('sinon');
 // skipped tests (reported from the main process) kept it.
 describe('TestObservability - vc_filepath from test workers', function () {
   const modulePath = '/repo/tests/specs/login.js';
+  const expectedVcFilePath = path.join('tests', 'specs', 'login.js');
   let savedEnv;
   let sandbox;
   let helper;
@@ -58,8 +60,8 @@ describe('TestObservability - vc_filepath from test workers', function () {
     const main = await launchMainProcess({root: '/repo'});
     const worker = new TestObservability();
 
-    assert.strictEqual(main.getVcFilePath(modulePath), 'tests/specs/login.js');
-    assert.strictEqual(worker.getVcFilePath(modulePath), 'tests/specs/login.js');
+    assert.strictEqual(main.getVcFilePath(modulePath), expectedVcFilePath);
+    assert.strictEqual(worker.getVcFilePath(modulePath), expectedVcFilePath);
   });
 
   it('sends vc_filepath on test events from a worker', async () => {
@@ -73,7 +75,7 @@ describe('TestObservability - vc_filepath from test workers', function () {
     await worker.sendTestRunEvent('TestRunStarted', workerTest(), 'uuid-1');
 
     sinon.assert.calledOnce(upload);
-    assert.strictEqual(upload.firstCall.args[0].test_run.vc_filepath, 'tests/specs/login.js');
+    assert.strictEqual(upload.firstCall.args[0].test_run.vc_filepath, expectedVcFilePath);
   });
 
   it('keeps vc_filepath null in the main process and workers when there is no git root', async () => {
