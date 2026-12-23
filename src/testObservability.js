@@ -114,6 +114,12 @@ class TestObservability {
     }
   }
 
+  getVcFilePath(filePath) {
+    const gitRoot = this._gitMetadata ? this._gitMetadata.root : process.env.BROWSERSTACK_TESTHUB_GIT_ROOT;
+
+    return gitRoot ? path.relative(gitRoot, filePath) : null;
+  }
+
   async launchTestSession() {
     // Records that a build was intended, so a run that ends without a uuid can say so
     // even though the failure path turns the product flags back off.
@@ -131,6 +137,12 @@ class TestObservability {
     const accessibility = helper.isAccessibilityEnabled(this._parentSettings);
     const accessibilityOptions = accessibility ? this._settings.accessibilityOptions || {} : {};
     this._gitMetadata = await helper.getGitMetaData();
+    // Test workers load a fresh plugin instance and never call launchTestSession().
+    if (this._gitMetadata && this._gitMetadata.root) {
+      process.env.BROWSERSTACK_TESTHUB_GIT_ROOT = this._gitMetadata.root;
+    } else {
+      delete process.env.BROWSERSTACK_TESTHUB_GIT_ROOT;
+    }
     const fromProduct = {
       test_observability: helper.parseBooleanSetting(
         this._settings.test_observability?.enabled ?? this._settings.test_reporting?.enabled) ?? false,
@@ -458,7 +470,7 @@ class TestObservability {
       identifier: `${testFileReport.name} - ${skippedTest}`,
       file_name: path.relative(process.cwd(), testFileReport.modulePath),
       location: path.relative(process.cwd(), testFileReport.modulePath),
-      vc_filepath: (this._gitMetadata && this._gitMetadata.root) ? path.relative(this._gitMetadata.root, testFileReport.modulePath) : null,
+      vc_filepath: this.getVcFilePath(testFileReport.modulePath),
       started_at: new Date(testFileReport.endTimestamp).toISOString(),
       finished_at: new Date(testFileReport.endTimestamp).toISOString(),
       duration_in_ms: 0,
@@ -559,7 +571,7 @@ class TestObservability {
       identifier: `${testMetaData.name} - ${testName}`,
       file_name: path.relative(process.cwd(), testMetaData.modulePath),
       location: path.relative(process.cwd(), testMetaData.modulePath),
-      vc_filepath: (this._gitMetadata && this._gitMetadata.root) ? path.relative(this._gitMetadata.root, testMetaData.modulePath) : null,
+      vc_filepath: this.getVcFilePath(testMetaData.modulePath),
       started_at: new Date(startTimestamp).toISOString(),
       result: 'pending',
       framework: 'nightwatch',
@@ -663,7 +675,7 @@ class TestObservability {
       identifier: `${testFileReport.name} - ${sectionName}`,
       file_name: path.relative(process.cwd(), testFileReport.modulePath),
       location: path.relative(process.cwd(), testFileReport.modulePath),
-      vc_filepath: (this._gitMetadata && this._gitMetadata.root) ? path.relative(this._gitMetadata.root, testFileReport.modulePath) : null,
+      vc_filepath: this.getVcFilePath(testFileReport.modulePath),
       started_at: new Date(eventData.startTimestamp).toISOString(),
       result: 'pending',
       framework: 'nightwatch',
@@ -729,7 +741,7 @@ class TestObservability {
       identifier: scenario?.name,
       file_name: path.relative(process.cwd(), feature.path),
       location: path.relative(process.cwd(), feature.path),
-      vc_filepath: (this._gitMetadata && this._gitMetadata.root) ? path.relative(this._gitMetadata.root, feature.path) : null,
+      vc_filepath: this.getVcFilePath(feature.path),
       framework: 'nightwatch',
       result: 'pending',
       meta: {
@@ -895,7 +907,7 @@ class TestObservability {
       scopes: [testMetaData?.feature?.name || ''],
       file_name: relativeFilePath,
       location: relativeFilePath,
-      vc_filepath: (this._gitMetadata && this._gitMetadata.root) ? path.relative(this._gitMetadata.root, relativeFilePath) : null,
+      vc_filepath: this.getVcFilePath(relativeFilePath),
       result: result.status,
       started_at: startedAt,
       framework: 'nightwatch'
